@@ -13,7 +13,7 @@ ThisBuild / scalacOptions ++= Seq(
   "-unchecked"
 )
 
-lazy val root = project in file("hangman") settings (
+lazy val root = project in file(".") settings (
   name := "hw1-hangman",
   libraryDependencies ++= List(
     "org.scalatest" %% "scalatest"   % "3.2.19" % Test,
