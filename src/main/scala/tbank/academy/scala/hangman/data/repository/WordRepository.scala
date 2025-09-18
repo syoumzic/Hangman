@@ -1,9 +1,5 @@
 package tbank.academy.scala.hangman.data.repository
 
-import cats.Applicative
-
-object WordRepository {
-  def build[F[_]: Applicative]: F[WordRepository[F]] = Applicative[F].pure(new WordRepository[F])
+trait WordRepository[F[_]] {
+  def findAll: F[List[String]]
 }
-
-class WordRepository[F[_]] {}
