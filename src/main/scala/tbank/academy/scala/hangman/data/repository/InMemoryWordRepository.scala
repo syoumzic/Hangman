@@ -1,6 +1,7 @@
 package tbank.academy.scala.hangman.data.repository
 
 import cats.Applicative
+import cats.data.NonEmptyList
 import cats.implicits.*
 
 object InMemoryWordRepository {
@@ -8,14 +9,16 @@ object InMemoryWordRepository {
 }
 
 case class InMemoryWordRepository[F[_]]()(using A: Applicative[F]) extends WordRepository[F] {
-  private val words: List[String] = List(
+  private val words: NonEmptyList[String] = NonEmptyList(
     "пух",
-    "мух",
-    "лук",
-    "мак",
-    "стук",
-    "друг"
+    List(
+      "мух",
+      "лук",
+      "мак",
+      "стук",
+      "друг"
+    )
   )
 
-  def findAll: F[List[String]] = words.pure
+  def findAll: F[NonEmptyList[String]] = words.pure
 }

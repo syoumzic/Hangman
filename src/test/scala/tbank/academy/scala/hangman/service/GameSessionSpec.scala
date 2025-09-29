@@ -21,7 +21,7 @@ class GameSessionSpec extends AnyFlatSpec {
       override def wrongInput: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("wrong input"))
 
       override def showProgress: Interpreter[Unit] = for {
-        GameState(currentWord, _, _) <- Stateful[Interpreter, GameState].get
+        GameState(currentWord, _, _, _) <- Stateful[Interpreter, GameState].get
       } yield outQueue.enqueue(currentWord)
 
       override def win: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("win"))
@@ -53,6 +53,13 @@ class GameSessionSpec extends AnyFlatSpec {
     expectedInput = mutable.Queue("в")
   )
 
+  it should "should ignore case and spaces" in hangmanTest(
+      guessedWord = "ааб",
+      input = mutable.Queue("   А   ", " б ", " В"),
+      expectedOutput = mutable.Queue("***", "аа*", "win"),
+      expectedInput = mutable.Queue(" В")
+  )
+
   it should "interrupt wrong input" in hangmanTest(
     guessedWord = "ааб",
     input = mutable.Queue("а", "слово", "б"),
@@ -62,8 +69,22 @@ class GameSessionSpec extends AnyFlatSpec {
 
   it should "lose" in hangmanTest(
     guessedWord = "а",
-    input = mutable.Queue((1 to 7).map(_ => "б")*),
+    input = mutable.Queue("б", "в", "г", "д", "е", "ж", "з"),
     expectedOutput = mutable.Queue((1 to 7).map(_ => "*")*) :+ "lose",
+    expectedInput = mutable.Queue.empty
+  )
+
+  it should "skip incorrect letter entered before" in hangmanTest(
+    guessedWord = "а",
+    input = mutable.Queue((1 to 7).map(_ => "б")*) :+ "а",
+    expectedOutput = mutable.Queue((1 to 7).map(_ => "*")*) :+ "win",
+    expectedInput = mutable.Queue.empty
+  )
+
+  it should "skip correct letter entered before" in hangmanTest(
+    guessedWord = "а",
+    input = mutable.Queue((1 to 7).map(_ => "б")*) :+ "а",
+    expectedOutput = mutable.Queue((1 to 7).map(_ => "*")*) :+ "win",
     expectedInput = mutable.Queue.empty
   )
 
