@@ -2,7 +2,7 @@ ThisBuild / organization     := "t-academy"
 ThisBuild / organizationName := "T-Bank"
 ThisBuild / version          := "0.1"
 
-ThisBuild / scalaVersion                                  := "3.7.2"
+ThisBuild / scalaVersion                                  := "3.6.4"
 ThisBuild / scalafixDependencies += "org.typelevel"       %% "typelevel-scalafix" % "0.5.0"
 ThisBuild / scalafixDependencies += "com.github.vovapolu" %% "scaluzzi"           % "0.1.23"
 ThisBuild / semanticdbEnabled                             := true

@@ -1,0 +1,76 @@
+package tbank.academy.scala.hangman.service
+
+import cats.Applicative
+import cats.effect.unsafe.implicits.*
+import cats.mtl.Stateful
+import org.scalatest.Assertion
+import org.scalatest.flatspec.AnyFlatSpec
+import tbank.academy.scala.hangman.Interpreter
+import tbank.academy.scala.hangman.domain.service.{GameController, GameSession, GameState}
+
+import scala.collection.mutable
+
+class GameSessionSpec extends AnyFlatSpec {
+  trait mocks {
+    val inQueue: mutable.Queue[String]  = mutable.Queue.empty
+    val outQueue: mutable.Queue[String] = mutable.Queue.empty
+
+    val controller: GameController[Interpreter] = new GameController {
+      override def nextInput: Interpreter[String] = Applicative[Interpreter].pure(inQueue.dequeue())
+
+      override def wrongInput: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("wrong input"))
+
+      override def showProgress: Interpreter[Unit] = for {
+        GameState(currentWord, _, _) <- Stateful[Interpreter, GameState].get
+      } yield outQueue.enqueue(currentWord)
+
+      override def win: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("win"))
+
+      override def lose: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("lose"))
+    }
+  }
+
+  def hangmanTest(
+      guessedWord: String,
+      input: mutable.Queue[String],
+      expectedOutput: mutable.Queue[String],
+      expectedInput: mutable.Queue[String]
+  ): (Assertion, Assertion) = {
+    val mocks = new mocks {
+      override val inQueue: mutable.Queue[String]  = input
+      override val outQueue: mutable.Queue[String] = expectedOutput
+    }
+
+    GameSession[Interpreter](mocks.controller).start.run(GameState.of(guessedWord)).value.void.unsafeRunSync()
+
+    (assert(mocks.outQueue == expectedOutput), assert(mocks.inQueue == expectedInput))
+  }
+
+  "Game" should "update game state" in hangmanTest(
+    guessedWord = "ааб",
+    input = mutable.Queue("а", "б", "в"),
+    expectedOutput = mutable.Queue("***", "аа*", "win"),
+    expectedInput = mutable.Queue("в")
+  )
+
+  it should "interrupt wrong input" in hangmanTest(
+    guessedWord = "ааб",
+    input = mutable.Queue("а", "слово", "б"),
+    expectedOutput = mutable.Queue("а", "слово", "б"),
+    expectedInput = mutable.Queue.empty
+  )
+
+  it should "lose" in hangmanTest(
+    guessedWord = "а",
+    input = mutable.Queue((1 to 7).map(_ => "б")*),
+    expectedOutput = mutable.Queue((1 to 7).map(_ => "*")*) :+ "lose",
+    expectedInput = mutable.Queue.empty
+  )
+
+  it should "real user game" in hangmanTest(
+    guessedWord = "ананас",
+    input = mutable.Queue("с", "р", "п", "м", "а", "н"),
+    expectedOutput = mutable.Queue("******", "*****с", "*****с", "*****с", "*****с", "а*а*ас", "win"),
+    expectedInput = mutable.Queue.empty
+  )
+}

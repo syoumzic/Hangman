@@ -1,26 +1,54 @@
 package tbank.academy.scala.hangman.domain.service
 
-import cats.Applicative
+import cats.Monad
+import cats.effect.std.Console
+import cats.implicits.*
+import cats.mtl.Stateful
+import tbank.academy.scala.hangman.data.repository.GallowsRepository
+import tbank.academy.scala.hangman.domain.entity.StringOps
+
+type GallowsFrame = String
 
 object InteractiveGameController {
-  def build[F[_]: Applicative]: F[InteractiveGameController[F]] = Applicative[F].pure(InteractiveGameController[F]())
+  def build[F[_]](gallowsRepository: GallowsRepository[F])(using
+      M: Monad[F],
+      C: Console[F],
+      S: Stateful[F, GameState]
+  ): F[InteractiveGameController[F]] =
+    gallowsRepository.findAllFrames.map(InteractiveGameController[F](_))
 }
 
-case class InteractiveGameController[F[_]]() extends GameController[F] {
+case class InteractiveGameController[F[_]](frames: List[GallowsFrame])(using
+    C: Console[F],
+    M: Monad[F],
+    S: Stateful[F, GameState]
+) extends GameController[F] {
+  def nextInput: F[String] = C.readLine.map(_.strip)
 
-    override val IGiveUp: String = "сдаюсь"
+  def wrongInput: F[Unit] = updateInterface("Wrong input")
 
-    override def nextInput: F[Option[String]] = ???
+  def showProgress: F[Unit] = updateInterface()
 
-    override def wrongInput: F[Unit] = ???
+  def win: F[Unit] = closeInterface("congratulations, you win!")
 
-    override def updateCurrentWord(currentWord: String): F[Unit] = ???
+  def lose: F[Unit] = closeInterface(s"you lose(")
 
-    override def incorrectLetter(gallowsState: Int): F[Unit] = ???
+  private def updateInterface(message: String = ""): F[Unit] =
+    for {
+      GameState(currentWord, _, failed) <- S.get
+      _                                 <- C.println(frames(failed))
+      _                                 <- C.println(s"Word: ${currentWord.spacedOut}")
+      _                                 <- C.println(message)
+      _                                 <- C.print("Enter letter: ")
+    } yield ()
 
-    override def win(guessedWord: String): F[Unit] = ???
-
-    override def lose(currentWord: String, guessedWord: String): F[Unit] = ???
-
-    override def giveUp(guessedWord: String): F[Unit] = ???
+  private def closeInterface(message: String): F[Unit] =
+    for {
+      GameState(currentWord, _, failed) <- S.get
+      _                                 <- C.println(frames(failed))
+      _                                 <- C.println(s"Word: ${currentWord.spacedOut}")
+      _                                 <- C.println(message)
+      _                                 <- C.println("Press enter to close")
+      _                                 <- C.readLine
+    } yield ()
 }
