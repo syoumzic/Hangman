@@ -17,11 +17,11 @@ lazy val root = project.in(file("."))
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     ),
     scalacOptions ++= {
-        CrossVersion.partialVersion(scalaVersion.value) match {
-            case Some((3, _)) => List(
-                "-no-indent"
-            )
-            case _ => List.empty
-        }
+      CrossVersion.partialVersion(scalaVersion.value) match {
+        case Some((3, _)) => List(
+            "-no-indent"
+          )
+        case _ => List.empty
+      }
     }
   )
