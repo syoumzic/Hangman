@@ -1,10 +1,10 @@
 package tbank.academy.scala.hangman
 
 import org.scalatest.flatspec.AnyFlatSpec
-import org.scalatest.matchers.should.Matchers.convertToAnyShouldWrapper
+import org.scalatest.matchers.should.Matchers
 import tbank.academy.scala.hangman.Hangman.hangmanTest
 
-class HangmanSpec extends AnyFlatSpec {
+class HangmanSpec extends AnyFlatSpec with Matchers {
 
   "HangmanSpec" should "Угаданы все буквы, кроме одной" in {
     hangmanTest("волокно", "толкн") shouldBe Right("*олокно;NEG")
