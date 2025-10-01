@@ -1,15 +1,14 @@
 package tbank.academy.scala.hangman.data.repository
 
-import cats.Applicative
+import cats.effect.IO
+import cats.implicits.*
 import tbank.academy.scala.hangman.domain.service.GallowsFrame
 
-import cats.implicits.*
-
 object InMemoryGallowsRepository {
-  def build[F[_]](using A: Applicative[F]): F[InMemoryGallowsRepository[F]] = InMemoryGallowsRepository[F]().pure
+  def build: IO[InMemoryGallowsRepository] = InMemoryGallowsRepository().pure
 }
 
-case class InMemoryGallowsRepository[F[_]]()(using A: Applicative[F]) extends GallowsRepository[F] {
+case class InMemoryGallowsRepository() extends GallowsRepository {
   private val gallowsFrames: List[GallowsFrame] = List(
     """
           |
@@ -85,5 +84,5 @@ case class InMemoryGallowsRepository[F[_]]()(using A: Applicative[F]) extends Ga
           |""".stripMargin
   )
 
-  override def findAllFrames: F[List[GallowsFrame]] = gallowsFrames.pure
+  override def findAllFrames: List[GallowsFrame] = gallowsFrames
 }

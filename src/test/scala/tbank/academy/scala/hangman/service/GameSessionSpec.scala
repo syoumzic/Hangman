@@ -41,7 +41,7 @@ class GameSessionSpec extends AnyFlatSpec {
       override val outQueue: mutable.Queue[String] = expectedOutput
     }
 
-    GameSession[Interpreter](mocks.controller).start.run(GameState.of(guessedWord)).value.void.unsafeRunSync()
+    GameSession(mocks.controller).start.run(GameState.of(guessedWord)).value.void.unsafeRunSync()
 
     (assert(mocks.outQueue == expectedOutput), assert(mocks.inQueue == expectedInput))
   }

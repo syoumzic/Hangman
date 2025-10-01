@@ -1,38 +1,37 @@
 package tbank.academy.scala.hangman.domain.service
 
-import cats.Monad
+import cats.effect.IO
 import cats.effect.std.Console
 import cats.implicits.*
 import cats.mtl.Stateful
+import tbank.academy.scala.hangman.Interpreter
 import tbank.academy.scala.hangman.data.repository.GallowsRepository
 
 type GallowsFrame = String
 
 object InteractiveGameController {
-  def build[F[_]](gallowsRepository: GallowsRepository[F])(using
-      M: Monad[F],
-      C: Console[F],
-      S: Stateful[F, GameState]
-  ): F[InteractiveGameController[F]] =
-    gallowsRepository.findAllFrames.map(InteractiveGameController[F](_))
+  def build(gallowsRepository: GallowsRepository)(using
+      C: Console[Interpreter],
+      S: Stateful[Interpreter, GameState]
+  ): IO[InteractiveGameController] =
+    InteractiveGameController(gallowsRepository.findAllFrames).pure
 }
 
-case class InteractiveGameController[F[_]](frames: List[GallowsFrame])(using
-    C: Console[F],
-    M: Monad[F],
-    S: Stateful[F, GameState]
-) extends GameController[F] {
-  def nextInput: F[String] = C.readLine
+case class InteractiveGameController(frames: List[GallowsFrame])(using
+    C: Console[Interpreter],
+    S: Stateful[Interpreter, GameState]
+) extends GameController[Interpreter] {
+  def nextInput: Interpreter[String] = C.readLine
 
-  def wrongInput: F[Unit] = updateInterface("Wrong input")
+  def wrongInput: Interpreter[Unit] = updateInterface("Wrong input")
 
-  def showProgress: F[Unit] = updateInterface()
+  def showProgress: Interpreter[Unit] = updateInterface()
 
-  def win: F[Unit] = closeInterface("congratulations, you win!")
+  def win: Interpreter[Unit] = closeInterface("congratulations, you win!")
 
-  def lose: F[Unit] = closeInterface("you lose(")
+  def lose: Interpreter[Unit] = closeInterface("you lose(")
 
-  private def updateInterface(message: String = ""): F[Unit] =
+  private def updateInterface(message: String = ""): Interpreter[Unit] =
     for {
       state @ GameState(currentWord, _, incorrectLetters, correctLetters) <- S.get
       _                                                                   <- C.println(frames(state.failed))
@@ -42,7 +41,7 @@ case class InteractiveGameController[F[_]](frames: List[GallowsFrame])(using
       _ <- C.print("Введите букву: ")
     } yield ()
 
-  private def closeInterface(message: String): F[Unit] =
+  private def closeInterface(message: String): Interpreter[Unit] =
     for {
       state @ GameState(currentWord, _, incorrectLetters, correctLetters) <- S.get
       _                                                                   <- C.println(frames(state.failed))

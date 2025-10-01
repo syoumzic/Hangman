@@ -1,14 +1,14 @@
 package tbank.academy.scala.hangman.data.repository
 
-import cats.Applicative
 import cats.data.NonEmptyList
+import cats.effect.IO
 import cats.implicits.*
 
 object InMemoryWordRepository {
-  def build[F[_]](using A: Applicative[F]): F[WordRepository[F]] = InMemoryWordRepository[F]().pure
+  def build: IO[WordRepository] = InMemoryWordRepository().pure
 }
 
-case class InMemoryWordRepository[F[_]]()(using A: Applicative[F]) extends WordRepository[F] {
+case class InMemoryWordRepository() extends WordRepository {
   private val words: NonEmptyList[String] = NonEmptyList(
     "пух",
     List(
@@ -20,5 +20,5 @@ case class InMemoryWordRepository[F[_]]()(using A: Applicative[F]) extends WordR
     )
   )
 
-  def findAll: F[NonEmptyList[String]] = words.pure
+  def findAll: NonEmptyList[String] = words
 }

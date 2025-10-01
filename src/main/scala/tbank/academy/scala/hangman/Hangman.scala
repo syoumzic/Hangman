@@ -11,19 +11,15 @@ type Interpreter[A] = StateT[IOEither, GameState, A]
 type IOEither[A]    = EitherT[IO, DomainError, A]
 
 object Hangman extends IOApp {
-  override def run(args: List[String]): IO[ExitCode] = {
-    for {
-      wordRepository <- InMemoryWordRepository.build[IO]
-      words          <- wordRepository.findAll
-      initialState = GameState.of(words.randomOne)
-      _ <- game.run(initialState).value
-    } yield ExitCode.Success
-  }
+  override def run(args: List[String]): IO[ExitCode] = interactiveGame.as(ExitCode.Success)
 
-  private val game: Interpreter[Unit] = for {
-    gallowsRepository <- InMemoryGallowsRepository.build[Interpreter]
-    controller        <- InteractiveGameController.build[Interpreter](gallowsRepository)
-    gameSession       <- GameSession.build[Interpreter](controller)
-    _                 <- gameSession.start
+  private def interactiveGame: IO[Unit] = for {
+    wordRepository    <- InMemoryWordRepository.build
+    gallowsRepository <- InMemoryGallowsRepository.build
+    controller        <- InteractiveGameController.build(gallowsRepository)
+    gameSession       <- GameSession.build(controller)
+    words        = wordRepository.findAll
+    initialState = GameState.of(words.randomOne)
+    _ <- gameSession.start.run(initialState).value
   } yield ()
 }
