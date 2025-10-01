@@ -1,0 +1,44 @@
+package tbank.academy.scala.hangman.domain.service
+
+import cats.effect.IO
+import cats.mtl.Stateful
+import tbank.academy.scala.hangman.Interpreter
+
+import scala.util.matching.Regex
+import cats.implicits.*
+import cats.mtl.Handle
+import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
+
+object GameEngine {
+  def build(using R: Handle[Interpreter, DomainError]): IO[GameEngine] = GameEngine().pure
+}
+
+case class GameEngine()(using R: Handle[Interpreter, DomainError]) {
+  private val acceptLetterRegex: Regex = "^([а-яА-Я])$".r
+
+  def update(input: String): Interpreter[Unit] = for {
+    letter <- parseInput(input)
+    _      <- modify(letter)
+  } yield ()
+
+  private def modify(letter: Char)(using S: Stateful[Interpreter, GameState]): Interpreter[Unit] = S.modify {
+    case state @ GameState(currentWord, guessedWord, failedLetters, correctLetters) =>
+      if (failedLetters.contains(letter) || correctLetters.contains(letter)) {
+        state
+      } else {
+        val newWord = currentWord.zip(guessedWord).map((c, g) => if (c == '*' && letter == g) letter else c).mkString
+        if (newWord == currentWord) {
+          state.copy(currentWord = newWord, failedLetters = failedLetters + letter)
+        } else {
+          state.copy(currentWord = newWord, correctLetters = correctLetters + letter)
+        }
+      }
+  }
+
+  private def parseInput(input: String): Interpreter[Char] = {
+    input.strip.toLowerCase match {
+      case acceptLetterRegex(input) => input.head.pure
+      case _                        => R.raise(InvalidInput)
+    }
+  }
+}

@@ -7,8 +7,6 @@ import cats.mtl.{Handle, Stateful}
 import tbank.academy.scala.hangman.Interpreter
 import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
 
-import scala.util.matching.Regex
-
 case class GameState(
     currentWord: String,
     guessedWord: String,
@@ -24,23 +22,21 @@ object GameState {
   }
 }
 
-object GameSession {
-  def build(controller: GameController[Interpreter])(
+object InteractiveSession {
+  def build(controller: InteractiveController[Interpreter], gameEngine: GameEngine)(
       using
       M: Monad[Interpreter],
       S: Stateful[Interpreter, GameState],
       H: Handle[Interpreter, DomainError],
-  ): IO[GameSession] = GameSession(controller).pure
+  ): IO[InteractiveSession] = InteractiveSession(controller, gameEngine).pure
 }
 
-case class GameSession(controller: GameController[Interpreter])(
-    using
+case class InteractiveSession(controller: InteractiveController[Interpreter], gameSession: GameEngine)(using
     M: Monad[Interpreter],
     S: Stateful[Interpreter, GameState],
     H: Handle[Interpreter, DomainError],
 ) {
-  private val maxFailedCapacity        = 7
-  private val acceptLetterRegex: Regex = "^([а-яА-Я])$".r
+  private val maxFailedCapacity = 7
 
   def start: Interpreter[Unit] = controller.showProgress >> loop
 
@@ -58,27 +54,7 @@ case class GameSession(controller: GameController[Interpreter])(
   } yield ()
 
   private def iteration: Interpreter[Unit] = for {
-    input  <- controller.nextInput.map(_.strip.toLowerCase)
-    letter <- parseInput(input)
-    _      <- S.modify {
-      case state @ GameState(currentWord, guessedWord, failedLetters, correctLetters) =>
-        if (failedLetters.contains(letter) || correctLetters.contains(letter)) {
-          state
-        } else {
-          val newWord = currentWord.zip(guessedWord).map((c, g) => if (c == '*' && letter == g) letter else c).mkString
-          if (newWord == currentWord) {
-            state.copy(currentWord = newWord, failedLetters = failedLetters + letter)
-          } else {
-            state.copy(currentWord = newWord, correctLetters = correctLetters + letter)
-          }
-        }
-    }
+    input <- controller.nextInput
+    _     <- gameSession.update(input)
   } yield ()
-
-  private def parseInput(input: String): Interpreter[Char] = {
-    input match {
-      case acceptLetterRegex(input) => input.head.pure
-      case _                        => H.raise(InvalidInput)
-    }
-  }
 }

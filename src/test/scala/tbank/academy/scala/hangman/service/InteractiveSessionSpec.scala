@@ -6,16 +6,16 @@ import cats.mtl.Stateful
 import org.scalatest.Assertion
 import org.scalatest.flatspec.AnyFlatSpec
 import tbank.academy.scala.hangman.Interpreter
-import tbank.academy.scala.hangman.domain.service.{GameController, GameSession, GameState}
+import tbank.academy.scala.hangman.domain.service.{GameEngine, GameState, InteractiveController, InteractiveSession}
 
 import scala.collection.mutable
 
-class GameSessionSpec extends AnyFlatSpec {
+class InteractiveSessionSpec extends AnyFlatSpec {
   trait mocks {
     val inQueue: mutable.Queue[String]  = mutable.Queue.empty
     val outQueue: mutable.Queue[String] = mutable.Queue.empty
 
-    val controller: GameController[Interpreter] = new GameController {
+    val controller: InteractiveController[Interpreter] = new InteractiveController {
       override def nextInput: Interpreter[String] = Applicative[Interpreter].pure(inQueue.dequeue())
 
       override def wrongInput: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("wrong input"))
@@ -38,15 +38,14 @@ class GameSessionSpec extends AnyFlatSpec {
   ): (Assertion, Assertion) = {
     val mocks = new mocks {
       override val inQueue: mutable.Queue[String]  = input
-      override val outQueue: mutable.Queue[String] = expectedOutput
     }
 
-    GameSession(mocks.controller).start.run(GameState.of(guessedWord)).value.void.unsafeRunSync()
+    InteractiveSession(mocks.controller, GameEngine()).start.run(GameState.of(guessedWord)).value.void.unsafeRunSync()
 
     (assert(mocks.outQueue == expectedOutput), assert(mocks.inQueue == expectedInput))
   }
 
-  "Game" should "update game state" in hangmanTest(
+  "Interactive session" should "update game state" in hangmanTest(
     guessedWord = "ааб",
     input = mutable.Queue("а", "б", "в"),
     expectedOutput = mutable.Queue("***", "аа*", "win"),
@@ -63,7 +62,7 @@ class GameSessionSpec extends AnyFlatSpec {
   it should "interrupt wrong input" in hangmanTest(
     guessedWord = "ааб",
     input = mutable.Queue("а", "слово", "б"),
-    expectedOutput = mutable.Queue("а", "слово", "б"),
+    expectedOutput = mutable.Queue("***", "аа*", "wrong input", "win"),
     expectedInput = mutable.Queue.empty
   )
 
@@ -77,14 +76,14 @@ class GameSessionSpec extends AnyFlatSpec {
   it should "skip incorrect letter entered before" in hangmanTest(
     guessedWord = "а",
     input = mutable.Queue((1 to 7).map(_ => "б")*) :+ "а",
-    expectedOutput = mutable.Queue((1 to 7).map(_ => "*")*) :+ "win",
+    expectedOutput = mutable.Queue((1 to 8).map(_ => "*")*) :+ "win",
     expectedInput = mutable.Queue.empty
   )
 
   it should "skip correct letter entered before" in hangmanTest(
     guessedWord = "а",
     input = mutable.Queue((1 to 7).map(_ => "б")*) :+ "а",
-    expectedOutput = mutable.Queue((1 to 7).map(_ => "*")*) :+ "win",
+    expectedOutput = mutable.Queue((1 to 8).map(_ => "*")*) :+ "win",
     expectedInput = mutable.Queue.empty
   )
 

@@ -9,34 +9,46 @@ import tbank.academy.scala.hangman.data.repository.GallowsRepository
 
 type GallowsFrame = String
 
-object InteractiveGameController {
+trait InteractiveController[F[_]] {
+  def nextInput: F[String]
+
+  def wrongInput: F[Unit]
+
+  def showProgress: F[Unit]
+
+  def win: F[Unit]
+
+  def lose: F[Unit]
+}
+
+object InteractiveController {
   def build(gallowsRepository: GallowsRepository)(using
       C: Console[Interpreter],
       S: Stateful[Interpreter, GameState]
-  ): IO[InteractiveGameController] =
-    InteractiveGameController(gallowsRepository.findAllFrames).pure
+  ): IO[InteractiveController[Interpreter]] =
+    InteractiveControllerImpl(gallowsRepository.findAllFrames).pure
 }
 
-case class InteractiveGameController(frames: List[GallowsFrame])(using
+case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
     C: Console[Interpreter],
     S: Stateful[Interpreter, GameState]
-) extends GameController[Interpreter] {
+) extends InteractiveController[Interpreter] {
   def nextInput: Interpreter[String] = C.readLine
 
-  def wrongInput: Interpreter[Unit] = updateInterface("Wrong input")
+  def wrongInput: Interpreter[Unit] = updateInterface("Неправильный ввод")
 
   def showProgress: Interpreter[Unit] = updateInterface()
 
-  def win: Interpreter[Unit] = closeInterface("congratulations, you win!")
+  def win: Interpreter[Unit] = closeInterface("Победа!")
 
-  def lose: Interpreter[Unit] = closeInterface("you lose(")
+  def lose: Interpreter[Unit] = closeInterface("Вы проиграли")
 
   private def updateInterface(message: String = ""): Interpreter[Unit] =
     for {
       state @ GameState(currentWord, _, incorrectLetters, correctLetters) <- S.get
       _                                                                   <- C.println(frames(state.failed))
       _ <- C.println(s"Слово: ${currentWord.mkString(" ")}")
-      _ <- C.println(s"Неправильные символы: ${incorrectLetters.mkString(", ")} (осталось ${7 - state.failed} попыток")
+      _ <- C.println(s"Неправильные символы: ${incorrectLetters.mkString(", ")} (осталось попыток ${7 - state.failed})")
       _ <- C.println(message)
       _ <- C.print("Введите букву: ")
     } yield ()
