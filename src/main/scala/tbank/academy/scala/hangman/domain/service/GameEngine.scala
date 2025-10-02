@@ -9,6 +9,24 @@ import cats.implicits.*
 import cats.mtl.Handle
 import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
 
+case class GameState(
+    currentWord: String,
+    guessedWord: String,
+    failedLetters: Set[Char] = Set(),
+    correctLetters: Set[Char] = Set(),
+    failureCapacity: Int = 7
+) {
+  def failures: Int = failedLetters.size
+  def isWin: Boolean = currentWord == guessedWord
+  def isLose: Boolean = failures >= failureCapacity
+}
+
+object GameState {
+  def of(guessedWord: String): GameState = {
+    GameState(guessedWord.toList.as('*').mkString, guessedWord)
+  }
+}
+
 object GameEngine {
   def build(using R: Handle[Interpreter, DomainError]): IO[GameEngine] = GameEngine().pure
 }
@@ -22,7 +40,7 @@ case class GameEngine()(using R: Handle[Interpreter, DomainError]) {
   } yield ()
 
   private def modify(letter: Char)(using S: Stateful[Interpreter, GameState]): Interpreter[Unit] = S.modify {
-    case state @ GameState(currentWord, guessedWord, failedLetters, correctLetters) =>
+    case state @ GameState(currentWord, guessedWord, failedLetters, correctLetters, _) =>
       if (failedLetters.contains(letter) || correctLetters.contains(letter)) {
         state
       } else {

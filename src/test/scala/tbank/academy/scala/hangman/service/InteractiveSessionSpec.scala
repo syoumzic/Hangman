@@ -21,7 +21,7 @@ class InteractiveSessionSpec extends AnyFlatSpec {
       override def wrongInput: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("wrong input"))
 
       override def showProgress: Interpreter[Unit] = for {
-        GameState(currentWord, _, _, _) <- Stateful[Interpreter, GameState].get
+        GameState(currentWord, _, _, _, _) <- Stateful[Interpreter, GameState].get
       } yield outQueue.enqueue(currentWord)
 
       override def win: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("win"))

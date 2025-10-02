@@ -45,22 +45,30 @@ case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
 
   private def updateInterface(message: String = ""): Interpreter[Unit] =
     for {
-      state @ GameState(currentWord, _, incorrectLetters, correctLetters) <- S.get
-      _                                                                   <- C.println(frames(state.failed))
+      index                                                                                <- gallowsIndex
+      state @ GameState(currentWord, _, incorrectLetters, correctLetters, failureCapacity) <- S.get
+      _                                                                                    <- C.println(frames(index))
       _ <- C.println(s"Слово: ${currentWord.mkString(" ")}")
-      _ <- C.println(s"Неправильные символы: ${incorrectLetters.mkString(", ")} (осталось попыток ${7 - state.failed})")
+      _ <- C.println(
+        s"Неправильные символы: ${incorrectLetters.mkString(", ")} (осталось попыток ${failureCapacity - state.failures})"
+      )
       _ <- C.println(message)
       _ <- C.print("Введите букву: ")
     } yield ()
 
   private def closeInterface(message: String): Interpreter[Unit] =
     for {
-      state @ GameState(currentWord, _, incorrectLetters, correctLetters) <- S.get
-      _                                                                   <- C.println(frames(state.failed))
+      index                                                                  <- gallowsIndex
+      state @ GameState(currentWord, _, incorrectLetters, correctLetters, _) <- S.get
+      _                                                                      <- C.println(frames(index))
       _ <- C.println(s"Слово: ${currentWord.mkString(" ")}")
       _ <- C.println(s"Неправильные символы: ${incorrectLetters.mkString(", ")}")
       _ <- C.println(message)
       _ <- C.println("Нажмите enter для завершения")
       _ <- C.readLine
     } yield ()
+
+  private def gallowsIndex: Interpreter[Int] = for {
+    state @ GameState(_, _, _, _, failureCapacity) <- S.get
+  } yield 7 * state.failures / failureCapacity
 }

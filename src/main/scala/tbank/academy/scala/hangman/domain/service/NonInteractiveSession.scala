@@ -3,8 +3,9 @@ package tbank.academy.scala.hangman.domain.service
 import cats.Applicative
 import cats.effect.IO
 import cats.implicits.*
-import cats.mtl.Stateful
+import cats.mtl.{Handle, Stateful}
 import tbank.academy.scala.hangman.Interpreter
+import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
 
 object NonInteractiveSession {
   def build(controller: NonInteractiveController[Interpreter], gameEngine: GameEngine): IO[NonInteractiveSession] =
@@ -14,15 +15,24 @@ object NonInteractiveSession {
 case class NonInteractiveSession(controller: NonInteractiveController[Interpreter], gameEngine: GameEngine)(using
     A: Applicative[Interpreter],
     S: Stateful[Interpreter, GameState],
+    H: Handle[Interpreter, DomainError]
 ) {
   def start(input: List[Char]): Interpreter[Unit] = for {
-    _                                         <- loop(input)
-    GameState(currentWord, guessedWord, _, _) <- S.get
-    _                                         <- if (currentWord == guessedWord) controller.win else controller.lose
+    result <- H.attempt(iteration(input))
+    state  <- S.get
+    _      <- result match {
+      case Right(tail) => state match {
+          case state if state.isWin  => controller.win
+          case state if state.isLose => controller.lose
+          case _ if tail.nonEmpty    => start(tail)
+          case _                     => controller.lose
+        }
+      case Left(InvalidInput) => controller.wrongInput
+    }
   } yield ()
 
-  def loop(input: List[Char]): Interpreter[Unit] = input match {
-    case head :: tail => gameEngine.update(head.toString) >> loop(tail)
-    case Nil          => A.pure(())
+  def iteration(input: List[Char]): Interpreter[List[Char]] = input match {
+    case head :: tail => gameEngine.update(head.toString) >> tail.pure
+    case Nil          => Nil.pure
   }
 }

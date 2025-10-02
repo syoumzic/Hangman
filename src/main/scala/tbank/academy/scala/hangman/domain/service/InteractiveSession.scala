@@ -7,21 +7,6 @@ import cats.mtl.{Handle, Stateful}
 import tbank.academy.scala.hangman.Interpreter
 import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
 
-case class GameState(
-    currentWord: String,
-    guessedWord: String,
-    failedLetters: Set[Char] = Set(),
-    correctLetters: Set[Char] = Set()
-) {
-  def failed: Int = failedLetters.size
-}
-
-object GameState {
-  def of(guessedWord: String): GameState = {
-    GameState(guessedWord.toList.as('*').mkString, guessedWord)
-  }
-}
-
 object InteractiveSession {
   def build(controller: InteractiveController[Interpreter], gameEngine: GameEngine)(
       using
@@ -36,7 +21,6 @@ case class InteractiveSession(controller: InteractiveController[Interpreter], ga
     S: Stateful[Interpreter, GameState],
     H: Handle[Interpreter, DomainError],
 ) {
-  private val maxFailedCapacity = 7
 
   def start: Interpreter[Unit] = controller.showProgress >> loop
 
@@ -44,9 +28,8 @@ case class InteractiveSession(controller: InteractiveController[Interpreter], ga
     result <- H.attempt(iteration)
     _      <- result match {
       case Right(_) => S.get.flatMap {
-          case GameState(currentWord, guessedWord, _, _) if currentWord == guessedWord => controller.win
-          case state @ GameState(currentWord, guessedWord, failedLetters, _) if state.failed >= maxFailedCapacity =>
-            controller.lose
+          case state if state.isWin => controller.win
+          case state if state.isLose => controller.lose
           case _ => controller.showProgress >> loop
         }
       case Left(InvalidInput) => controller.wrongInput >> loop
