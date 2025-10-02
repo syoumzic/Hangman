@@ -21,11 +21,11 @@ class NonInteractiveSessionSpec extends AnyFlatSpec {
 
     val controller: NonInteractiveController[Interpreter] = new NonInteractiveController {
       def win: Interpreter[Unit] = for {
-        GameState(currentWord, _, _, _, _) <- Stateful[Interpreter, GameState].get
+        GameState(currentWord, _, _, _, _, _) <- Stateful[Interpreter, GameState].get
       } yield outQueue.enqueue(s"$currentWord win")
 
       def lose: Interpreter[Unit] = for {
-        GameState(currentWord, _, _, _, _) <- Stateful[Interpreter, GameState].get
+        GameState(currentWord, _, _, _, _, _) <- Stateful[Interpreter, GameState].get
       } yield outQueue.enqueue(s"$currentWord lose")
 
       def wrongInput: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("wrong input"))

@@ -21,13 +21,13 @@ object NonInteractiveController {
 case class NonInteractiveControllerImpl()(using S: Stateful[Interpreter, GameState], C: Console[Interpreter])
   extends NonInteractiveController[Interpreter] {
   def lose: Interpreter[Unit] = for {
-    GameState(currentWord, _, _, _, _) <- S.get
-    _                                  <- C.println(s"$currentWord;NEG")
+    GameState(currentWord, _, _, _, _, _) <- S.get
+    _                                     <- C.println(s"$currentWord;NEG")
   } yield ()
 
   def win: Interpreter[Unit] = for {
-    GameState(currentWord, _, _, _, _) <- S.get
-    _                                  <- C.println(s"$currentWord;POS")
+    GameState(currentWord, _, _, _, _, _) <- S.get
+    _                                     <- C.println(s"$currentWord;POS")
   } yield ()
 
   def wrongInput: Interpreter[Unit] = C.println("wrong input")

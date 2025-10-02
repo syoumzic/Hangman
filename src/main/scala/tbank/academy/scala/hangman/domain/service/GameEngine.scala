@@ -13,6 +13,7 @@ import tbank.academy.scala.hangman.domain.entity.NonEmptyListOps
 case class GameState(
     currentWord: String,
     guessedWord: String,
+    hint: String,
     failedLetters: Set[Char] = Set(),
     correctLetters: Set[Char] = Set(),
     failureCapacity: Int = 7
@@ -24,14 +25,15 @@ case class GameState(
 
 object GameState {
   def of(guessedWord: String): GameState = {
-    GameState(guessedWord.toList.as('*').mkString, guessedWord)
+    GameState(guessedWord.toList.as('*').mkString, guessedWord, "")
   }
 
   def of(config: Config): GameState = {
     val guessedWord = config.category.words.randomOne
     GameState(
-      currentWord = guessedWord.toList.as('*').mkString,
-      guessedWord = guessedWord,
+      currentWord = guessedWord.word.toList.as('*').mkString,
+      guessedWord = guessedWord.word,
+      hint = guessedWord.hint,
       failureCapacity = config.difficult.failureCapacity
     )
   }
@@ -50,7 +52,7 @@ case class GameEngine()(using R: Handle[Interpreter, DomainError]) {
   } yield ()
 
   private def modify(letter: Char)(using S: Stateful[Interpreter, GameState]): Interpreter[Unit] = S.modify {
-    case state @ GameState(currentWord, guessedWord, failedLetters, correctLetters, _) =>
+    case state @ GameState(currentWord, guessedWord, _, failedLetters, correctLetters, _) =>
       if (failedLetters.contains(letter) || correctLetters.contains(letter)) {
         state
       } else {

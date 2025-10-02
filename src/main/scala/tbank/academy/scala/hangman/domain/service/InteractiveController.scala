@@ -45,30 +45,32 @@ case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
 
   private def updateInterface(message: String = ""): Interpreter[Unit] =
     for {
-      index                                                                                <- gallowsIndex
-      state @ GameState(currentWord, _, incorrectLetters, correctLetters, failureCapacity) <- S.get
-      _                                                                                    <- C.println(frames(index))
+      index                                                                         <- gallowsIndex
+      state @ GameState(currentWord, _, hint, incorrectLetters, _, failureCapacity) <- S.get
+      _                                                                             <- C.println(frames(index))
       _ <- C.println(s"Слово: ${currentWord.mkString(" ")}")
       _ <- C.println(
         s"Неправильные символы: ${incorrectLetters.mkString(", ")} (осталось попыток ${failureCapacity - state.failures})"
       )
+      _ <- if (index >= 3) C.println(s"Подсказка: $hint") else C.println("")
       _ <- C.println(message)
       _ <- C.print("Введите букву: ")
     } yield ()
 
   private def closeInterface(message: String): Interpreter[Unit] =
     for {
-      index                                                                  <- gallowsIndex
-      state @ GameState(currentWord, _, incorrectLetters, correctLetters, _) <- S.get
-      _                                                                      <- C.println(frames(index))
+      index                                                           <- gallowsIndex
+      state @ GameState(currentWord, _, hint, incorrectLetters, _, _) <- S.get
+      _                                                               <- C.println(frames(index))
       _ <- C.println(s"Слово: ${currentWord.mkString(" ")}")
       _ <- C.println(s"Неправильные символы: ${incorrectLetters.mkString(", ")}")
+      _ <- if (index >= 3) C.println(s"Подсказка: $hint") else C.println("")
       _ <- C.println(message)
       _ <- C.println("Нажмите enter для завершения")
       _ <- C.readLine
     } yield ()
 
   private def gallowsIndex: Interpreter[Int] = for {
-    state @ GameState(_, _, _, _, failureCapacity) <- S.get
+    state @ GameState(_, _, _, _, _, failureCapacity) <- S.get
   } yield 7 * state.failures / failureCapacity
 }
