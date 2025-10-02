@@ -28,9 +28,9 @@ case class InteractiveSession(controller: InteractiveController[Interpreter], ga
     result <- H.attempt(iteration)
     _      <- result match {
       case Right(_) => S.get.flatMap {
-          case state if state.isWin => controller.win
+          case state if state.isWin  => controller.win
           case state if state.isLose => controller.lose
-          case _ => controller.showProgress >> loop
+          case _                     => controller.showProgress >> loop
         }
       case Left(InvalidInput) => controller.wrongInput >> loop
     }

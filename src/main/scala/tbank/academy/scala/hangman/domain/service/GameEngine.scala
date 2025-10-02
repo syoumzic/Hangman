@@ -8,6 +8,7 @@ import scala.util.matching.Regex
 import cats.implicits.*
 import cats.mtl.Handle
 import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
+import tbank.academy.scala.hangman.domain.entity.NonEmptyListOps
 
 case class GameState(
     currentWord: String,
@@ -16,14 +17,23 @@ case class GameState(
     correctLetters: Set[Char] = Set(),
     failureCapacity: Int = 7
 ) {
-  def failures: Int = failedLetters.size
-  def isWin: Boolean = currentWord == guessedWord
+  def failures: Int   = failedLetters.size
+  def isWin: Boolean  = currentWord == guessedWord
   def isLose: Boolean = failures >= failureCapacity
 }
 
 object GameState {
   def of(guessedWord: String): GameState = {
     GameState(guessedWord.toList.as('*').mkString, guessedWord)
+  }
+
+  def of(config: Config): GameState = {
+    val guessedWord = config.category.words.randomOne
+    GameState(
+      currentWord = guessedWord.toList.as('*').mkString,
+      guessedWord = guessedWord,
+      failureCapacity = config.difficult.failureCapacity
+    )
   }
 }
 

@@ -4,15 +4,8 @@ import cats.data.{EitherT, StateT}
 import cats.effect.{ExitCode, IO, IOApp}
 import cats.mtl.Handle
 import tbank.academy.scala.hangman.data.repository.{InMemoryGallowsRepository, InMemoryWordRepository}
-import tbank.academy.scala.hangman.domain.entity.{DomainError, NonEmptyListOps}
-import tbank.academy.scala.hangman.domain.service.{
-  GameEngine,
-  GameState,
-  InteractiveController,
-  InteractiveSession,
-  NonInteractiveController,
-  NonInteractiveSession
-}
+import tbank.academy.scala.hangman.domain.entity.DomainError
+import tbank.academy.scala.hangman.domain.service.*
 
 type Interpreter[A] = StateT[IOEither, GameState, A]
 type IOEither[A]    = EitherT[IO, DomainError, A]
@@ -20,8 +13,8 @@ type IOEither[A]    = EitherT[IO, DomainError, A]
 object Hangman extends IOApp {
   override def run(args: List[String]): IO[ExitCode] = for {
     _ <- args match {
-        case guessedWord :: inputLetters :: Nil => noninteractiveGame(guessedWord, inputLetters)
-        case _ => interactiveGame
+      case guessedWord :: inputLetters :: Nil => noninteractiveGame(guessedWord, inputLetters)
+      case _                                  => interactiveGame
     }
   } yield ExitCode.Success
 
@@ -31,8 +24,9 @@ object Hangman extends IOApp {
     controller        <- InteractiveController.build(gallowsRepository)
     gameEngine        <- GameEngine.build
     gameSession       <- InteractiveSession.build(controller, gameEngine)
-    words        = wordRepository.findAll
-    initialState = GameState.of(words.randomOne)
+    configSelector    <- ConfigSelector.build
+    config            <- configSelector.select
+    initialState = GameState.of(config)
     _ <- gameSession.start.run(initialState).value
   } yield ()
 
