@@ -2,19 +2,20 @@ package tbank.academy.scala.hangman
 
 import cats.data.{EitherT, StateT}
 import cats.effect.{ExitCode, IO, IOApp}
+import cats.implicits.*
 import cats.mtl.Handle
 import tbank.academy.scala.hangman.data.repository.{InMemoryGallowsRepository, InMemoryWordRepository}
-import tbank.academy.scala.hangman.domain.entity.DomainError
+import tbank.academy.scala.hangman.domain.entity.{ConfigError, GameError}
 import tbank.academy.scala.hangman.domain.service.*
 
 type Interpreter[A] = StateT[IOEither, GameState, A]
-type IOEither[A]    = EitherT[IO, DomainError, A]
+type IOEither[A]    = EitherT[IO, GameError, A]
 
 object Hangman extends IOApp {
   override def run(args: List[String]): IO[ExitCode] = for {
     _ <- args match {
       case guessedWord :: inputLetters :: Nil => noninteractiveGame(guessedWord, inputLetters)
-      case _                                  => interactiveGame
+      case _                                  => interactiveGame.handleErrorWith(handleError)
     }
   } yield ExitCode.Success
 
@@ -37,4 +38,8 @@ object Hangman extends IOApp {
     initialState = GameState.of(guessedWord)
     _ <- gameSession.start(inputLetters.toList).run(initialState).value
   } yield ()
+
+  private def handleError: Throwable => IO[Unit] = {
+    case ConfigError(error) => IO.println("ошибка чтения конфигурации: ") >> IO.println(error)
+  }
 }

@@ -7,8 +7,7 @@ import tbank.academy.scala.hangman.Interpreter
 import scala.util.matching.Regex
 import cats.implicits.*
 import cats.mtl.Handle
-import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
-import tbank.academy.scala.hangman.domain.entity.NonEmptyListOps
+import tbank.academy.scala.hangman.domain.entity.{GameError, InvalidInput, NonEmptyListOps}
 
 case class GameState(
     currentWord: String,
@@ -28,22 +27,22 @@ object GameState {
     GameState(guessedWord.toList.as('*').mkString, guessedWord, "")
   }
 
-  def of(config: Config): GameState = {
+  def of(config: GameConfig): GameState = {
     val guessedWord = config.category.words.randomOne
     GameState(
       currentWord = guessedWord.word.toList.as('*').mkString,
       guessedWord = guessedWord.word,
       hint = guessedWord.hint,
-      failureCapacity = config.difficult.failureCapacity
+      failureCapacity = config.difficult.failedCapacity
     )
   }
 }
 
 object GameEngine {
-  def build(using R: Handle[Interpreter, DomainError]): IO[GameEngine] = GameEngine().pure
+  def build(using R: Handle[Interpreter, GameError]): IO[GameEngine] = GameEngine().pure
 }
 
-case class GameEngine()(using R: Handle[Interpreter, DomainError]) {
+case class GameEngine()(using R: Handle[Interpreter, GameError]) {
   private val acceptLetterRegex: Regex = "^([а-яА-Я])$".r
 
   def update(input: String): Interpreter[Unit] = for {

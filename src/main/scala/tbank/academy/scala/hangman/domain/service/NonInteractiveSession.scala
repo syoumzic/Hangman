@@ -5,7 +5,7 @@ import cats.effect.IO
 import cats.implicits.*
 import cats.mtl.{Handle, Stateful}
 import tbank.academy.scala.hangman.Interpreter
-import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
+import tbank.academy.scala.hangman.domain.entity.{GameError, InvalidInput}
 
 object NonInteractiveSession {
   def build(controller: NonInteractiveController[Interpreter], gameEngine: GameEngine): IO[NonInteractiveSession] =
@@ -15,7 +15,7 @@ object NonInteractiveSession {
 case class NonInteractiveSession(controller: NonInteractiveController[Interpreter], gameEngine: GameEngine)(using
     A: Applicative[Interpreter],
     S: Stateful[Interpreter, GameState],
-    H: Handle[Interpreter, DomainError]
+    H: Handle[Interpreter, GameError]
 ) {
   def start(input: List[Char]): Interpreter[Unit] = for {
     result <- H.attempt(iteration(input))

@@ -5,21 +5,21 @@ import cats.effect.IO
 import cats.implicits.*
 import cats.mtl.{Handle, Stateful}
 import tbank.academy.scala.hangman.Interpreter
-import tbank.academy.scala.hangman.domain.entity.{DomainError, InvalidInput}
+import tbank.academy.scala.hangman.domain.entity.{GameError, InvalidInput}
 
 object InteractiveSession {
   def build(controller: InteractiveController[Interpreter], gameEngine: GameEngine)(
       using
       M: Monad[Interpreter],
       S: Stateful[Interpreter, GameState],
-      H: Handle[Interpreter, DomainError],
+      H: Handle[Interpreter, GameError],
   ): IO[InteractiveSession] = InteractiveSession(controller, gameEngine).pure
 }
 
 case class InteractiveSession(controller: InteractiveController[Interpreter], gameSession: GameEngine)(using
     M: Monad[Interpreter],
     S: Stateful[Interpreter, GameState],
-    H: Handle[Interpreter, DomainError],
+    H: Handle[Interpreter, GameError],
 ) {
 
   def start: Interpreter[Unit] = controller.showProgress >> loop

@@ -16,8 +16,10 @@ ThisBuild / scalacOptions ++= Seq(
 lazy val root = project in file(".") settings (
   name := "hw1-hangman",
   libraryDependencies ++= List(
-    "org.scalatest" %% "scalatest"   % "3.2.19" % Test,
-    "org.typelevel" %% "cats-effect" % "3.6.3"
+    "org.scalatest" %% "scalatest"     % "3.2.19" % Test,
+    "org.typelevel" %% "cats-effect"   % "3.6.3",
+    "io.circe"      %% "circe-config"  % "0.10.2",
+    "io.circe"      %% "circe-generic" % "0.14.15"
   ),
   fork := true,
   scalacOptions ++= {
