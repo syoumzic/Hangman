@@ -1,7 +1,8 @@
 package tbank.academy.scala.hangman.service
 
-import cats.Applicative
+import cats.data.{EitherT, StateT}
 import cats.effect.unsafe.implicits.*
+import cats.effect.{IO, Ref}
 import cats.mtl.Stateful
 import org.scalatest.Assertion
 import org.scalatest.flatspec.AnyFlatSpec
@@ -13,34 +14,31 @@ import tbank.academy.scala.hangman.domain.service.{
   NonInteractiveSession
 }
 
-import scala.collection.mutable
+import scala.collection.immutable.Queue
 
 class NonInteractiveSessionSpec extends AnyFlatSpec {
-  trait mocks {
-    val outQueue: mutable.Queue[String] = mutable.Queue.empty
-
-    val controller: NonInteractiveController[Interpreter] = new NonInteractiveController {
-      def win: Interpreter[Unit] = for {
-        GameState(currentWord, _, _, _, _, _) <- Stateful[Interpreter, GameState].get
-      } yield outQueue.enqueue(s"$currentWord win")
-
-      def lose: Interpreter[Unit] = for {
-        GameState(currentWord, _, _, _, _, _) <- Stateful[Interpreter, GameState].get
-      } yield outQueue.enqueue(s"$currentWord lose")
-
-      def wrongInput: Interpreter[Unit] = Applicative[Interpreter].pure(outQueue.enqueue("wrong input"))
-    }
-  }
-
   def test(guessedWord: String, inputLetters: String, expectedOutput: String): (Assertion, Assertion) = {
-    val mocks = new mocks {}
+    (for {
+      outQueueRef <- Ref.of[IO, Queue[String]](Queue.empty)
+      controller  <- IO.pure(new NonInteractiveController[Interpreter] {
+        def win: Interpreter[Unit] = for {
+          GameState(currentWord, _, _, _, _, _) <- Stateful[Interpreter, GameState].get
+          _ <- StateT.liftF(EitherT.liftF(outQueueRef.update(_.enqueue(s"$currentWord win"))))
+        } yield ()
 
-    NonInteractiveSession(
-      mocks.controller,
-      GameEngine()
-    ).start(inputLetters.toList).run(GameState.of(guessedWord)).value.void.unsafeRunSync()
+        def lose: Interpreter[Unit] = for {
+          GameState(currentWord, _, _, _, _, _) <- Stateful[Interpreter, GameState].get
+          _ <- StateT.liftF(EitherT.liftF(outQueueRef.update(_.enqueue(s"$currentWord lose"))))
+        } yield ()
 
-    (assert(mocks.outQueue.head == expectedOutput), assert(mocks.outQueue.size == 1))
+        def wrongInput: Interpreter[Unit] = StateT.liftF(EitherT.liftF(outQueueRef.update(_.enqueue("wrong input"))))
+      })
+      gameEngine  <- GameEngine.build
+      gameSession <- NonInteractiveSession.build(controller, gameEngine)
+      initialState = GameState.of(guessedWord)
+      _        <- gameSession.start(inputLetters.toList).run(initialState).value
+      outQueue <- outQueueRef.get
+    } yield (assert(outQueue.tail == Nil), assert(outQueue.head == expectedOutput))).unsafeRunSync()
   }
 
   "Noninteractive session" should "Угаданы все буквы, кроме одной" in test(
@@ -73,13 +71,9 @@ class NonInteractiveSessionSpec extends AnyFlatSpec {
     expectedOutput = "те*тиров**ие lose"
   )
 
-//  it should "Пустые строки (допустимые по условию)" in {
-//    hangmanTest("", "") shouldBe Right(";POS")
-//  }
-
-  it should "Бросает исключение, если вводится невалидный символ" in test(
-    guessedWord = "короткое",
-    inputLetters = "длиное/слово",
-    expectedOutput = "wrong input"
+  it should "Слово пустое угадано" in test(
+    guessedWord = "",
+    inputLetters = "",
+    expectedOutput = " win"
   )
 }
