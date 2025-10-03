@@ -4,9 +4,10 @@ import cats.data.{EitherT, StateT}
 import cats.effect.{ExitCode, IO, IOApp}
 import cats.implicits.*
 import cats.mtl.Handle
-import tbank.academy.scala.hangman.data.repository.{InMemoryGallowsRepository, InMemoryWordRepository}
 import tbank.academy.scala.hangman.domain.entity.{ConfigError, GameError}
 import tbank.academy.scala.hangman.domain.service.*
+import tbank.academy.scala.hangman.presentation.{InteractiveController, NonInteractiveController}
+import tbank.academy.scala.hangman.repository.InMemoryGallowsRepository
 
 type Interpreter[A] = StateT[IOEither, GameState, A]
 type IOEither[A]    = EitherT[IO, GameError, A]
@@ -20,7 +21,6 @@ object Hangman extends IOApp {
   } yield ExitCode.Success
 
   private def interactiveGame: IO[Unit] = for {
-    wordRepository    <- InMemoryWordRepository.build
     gallowsRepository <- InMemoryGallowsRepository.build
     controller        <- InteractiveController.build(gallowsRepository)
     gameEngine        <- GameEngine.build

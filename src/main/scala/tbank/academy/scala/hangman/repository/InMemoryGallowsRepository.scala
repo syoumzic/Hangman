@@ -1,8 +1,8 @@
-package tbank.academy.scala.hangman.data.repository
+package tbank.academy.scala.hangman.repository
 
 import cats.effect.IO
 import cats.implicits.*
-import tbank.academy.scala.hangman.domain.service.GallowsFrame
+import tbank.academy.scala.hangman.presentation.GallowsFrame
 
 object InMemoryGallowsRepository {
   def build: IO[InMemoryGallowsRepository] = InMemoryGallowsRepository().pure

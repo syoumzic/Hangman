@@ -1,10 +1,11 @@
-package tbank.academy.scala.hangman.domain.service
+package tbank.academy.scala.hangman.presentation
 
 import cats.effect.IO
 import cats.effect.std.Console
 import cats.implicits.*
 import cats.mtl.Stateful
 import tbank.academy.scala.hangman.Interpreter
+import tbank.academy.scala.hangman.domain.service.GameState
 
 trait NonInteractiveController[F[_]] {
   def win: F[Unit]

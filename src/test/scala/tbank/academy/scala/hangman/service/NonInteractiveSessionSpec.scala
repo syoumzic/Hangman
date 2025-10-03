@@ -7,12 +7,8 @@ import cats.mtl.Stateful
 import org.scalatest.Assertion
 import org.scalatest.flatspec.AnyFlatSpec
 import tbank.academy.scala.hangman.Interpreter
-import tbank.academy.scala.hangman.domain.service.{
-  GameEngine,
-  GameState,
-  NonInteractiveController,
-  NonInteractiveSession
-}
+import tbank.academy.scala.hangman.domain.service.{GameEngine, GameState, NonInteractiveSession}
+import tbank.academy.scala.hangman.presentation.NonInteractiveController
 
 import scala.collection.immutable.Queue
 

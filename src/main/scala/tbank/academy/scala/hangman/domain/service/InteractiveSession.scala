@@ -6,6 +6,7 @@ import cats.implicits.*
 import cats.mtl.{Handle, Stateful}
 import tbank.academy.scala.hangman.Interpreter
 import tbank.academy.scala.hangman.domain.entity.{GameError, InvalidInput}
+import tbank.academy.scala.hangman.presentation.InteractiveController
 
 object InteractiveSession {
   def build(controller: InteractiveController[Interpreter], gameEngine: GameEngine)(

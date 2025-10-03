@@ -7,10 +7,11 @@ import cats.mtl.Stateful
 import org.scalatest.Assertion
 import org.scalatest.flatspec.AnyFlatSpec
 import tbank.academy.scala.hangman.Interpreter
-import tbank.academy.scala.hangman.domain.service.{GameEngine, GameState, InteractiveController, InteractiveSession}
+import tbank.academy.scala.hangman.domain.service.{GameEngine, GameState, InteractiveSession}
 
 import scala.collection.immutable.Queue
 import cats.implicits.*
+import tbank.academy.scala.hangman.presentation.InteractiveController
 
 class InteractiveSessionSpec extends AnyFlatSpec {
   def hangmanTest(
