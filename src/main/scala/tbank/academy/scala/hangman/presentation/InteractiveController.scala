@@ -53,7 +53,7 @@ case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
       _ <- C.println(
         s"Неправильные символы: ${incorrectLetters.mkString(", ")} (осталось попыток ${failureCapacity - state.failures})"
       )
-      _ <- if (index >= 3) C.println(s"Подсказка: $hint") else C.println("")
+      _ <- if (index >= frames.length / 3) C.println(s"Подсказка: $hint") else C.println("")
       _ <- C.println(message)
       _ <- C.print("Введите букву: ")
     } yield ()
@@ -65,7 +65,7 @@ case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
       _                                                               <- C.println(frames(index))
       _ <- C.println(s"Слово: ${currentWord.mkString(" ")}")
       _ <- C.println(s"Неправильные символы: ${incorrectLetters.mkString(", ")}")
-      _ <- if (index >= 3) C.println(s"Подсказка: $hint") else C.println("")
+      _ <- if (index >= frames.length / 3) C.println(s"Подсказка: $hint") else C.println("")
       _ <- C.println(message)
       _ <- C.println("Нажмите enter для завершения")
       _ <- C.readLine
@@ -73,5 +73,5 @@ case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
 
   private def gallowsIndex: Interpreter[Int] = for {
     state @ GameState(_, _, _, _, _, failureCapacity) <- S.get
-  } yield 7 * state.failures / failureCapacity
+  } yield frames.length * state.failures / failureCapacity
 }

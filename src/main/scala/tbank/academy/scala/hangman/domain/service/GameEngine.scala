@@ -15,7 +15,7 @@ case class GameState(
     hint: String,
     failedLetters: Set[Char] = Set(),
     correctLetters: Set[Char] = Set(),
-    failureCapacity: Int = 7
+    failureCapacity: Int
 ) {
   def failures: Int   = failedLetters.size
   def isWin: Boolean  = currentWord == guessedWord
@@ -24,7 +24,12 @@ case class GameState(
 
 object GameState {
   def of(guessedWord: String): GameState = {
-    GameState(guessedWord.toList.as('*').mkString, guessedWord, "")
+    GameState(
+      currentWord = guessedWord.toList.as('*').mkString,
+      guessedWord = guessedWord,
+      hint = "",
+      failureCapacity = 7
+    )
   }
 
   def of(config: GameConfig): GameState = {
