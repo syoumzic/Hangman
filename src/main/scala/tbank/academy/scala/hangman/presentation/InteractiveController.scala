@@ -73,5 +73,5 @@ case class InteractiveControllerImpl(frames: List[GallowsFrame])(using
 
   private def gallowsIndex: Interpreter[Int] = for {
     state @ GameState(_, _, _, _, _, failureCapacity) <- S.get
-  } yield frames.length * state.failures / failureCapacity
+  } yield (frames.length - 1) * state.failures / failureCapacity
 }

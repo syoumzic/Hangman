@@ -21,7 +21,7 @@ lazy val root = project in file(".") settings (
     "io.circe"      %% "circe-config"  % "0.10.2",
     "io.circe"      %% "circe-generic" % "0.14.15"
   ),
-  fork := true,
+  fork := false,
   scalacOptions ++= {
     CrossVersion.partialVersion(scalaVersion.value) match {
       case Some((3, _)) => List(

@@ -28,4 +28,3 @@ hs_err_pid*
 # Environment variables
 .env
 **/target/
-**/application.conf
